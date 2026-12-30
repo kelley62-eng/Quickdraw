@@ -33,7 +33,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <button id="flat" class="alt">Try it on this screen</button>
   </div>
   <p id="note"></p>
-  <p style="font-size:14px;opacity:.75">Version 9</p>
+  <p style="font-size:14px;opacity:.75">Version 10</p>
 </div>
 <button id="back" hidden>Menu</button>
 <div id="pad" hidden><i></i></div>
@@ -868,7 +868,7 @@ function bringMag(u,k){ // the fresh mag flies up from your other hand
 /* weight: the gun trails a fast swing, and a second hand settles it */
 function weighGun(c,dt){
   const h=c.userData, g=h.gun, q=c.getWorldQuaternion(new THREE.Quaternion()), k=GUNS[CLS].agile*(1-.35*adsK); h.lag??=q.clone(); if(h.lag.angleTo(q)>.6) h.lag.slerp(q,1-.6/h.lag.angleTo(q)); h.lag.slerp(q,1-Math.exp(-k*dt)); g.quaternion.copy(q.invert().multiply(h.lag));
-  const o=ctrls.find(x=>x!==c&&usable(x)), was=two, d=o?o.getWorldPosition(MV).distanceTo(c.getWorldPosition(TV)):9, bt=o?.userData.src.gamepad.buttons, sq=!!bt&&((bt[0]?.value||0)>.35||(bt[1]?.value||0)>.35);
+  const o=ctrls.find(x=>x!==c&&usable(x)), was=two, d=o?o.getWorldPosition(MV).distanceTo(c.getWorldPosition(TV)):9, bt=o?.userData.src.gamepad.buttons, sq=!!bt&&(bt[0]?.value||0)>.35;
   two=!RL&&sq&&(was?d<.55:d<.32); if(two&&!was){ sfx.leather(); setTimeout(()=>clip('dryp',.5,.8),70); pulse(c,.6,45); pulse(o,.8,60); } else if(was&&!two&&o) pulse(o,.3,25); // bring your other hand in and squeeze
   near2=!two&&!RL&&d<.32; if(near2&&!wasNear&&o) pulse(o,.25,20); wasNear=near2;
 }
@@ -1012,15 +1012,15 @@ function buildBoards(){
   const old=boardRoot?.visible; if(boardRoot) scene.remove(boardRoot); boardRoot=new THREE.Group(); scene.add(boardRoot); boards=[];
   const add=(kind,id,w,h,x,y)=>{ const c=document.createElement('canvas'); c.width=640; c.height=Math.round(640*h/w); const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4; const g=new THREE.Group(), m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.05),new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false})); m.position.y=-h/2; g.add(m); g.position.set(x,y,0); g.userData={kind,id,m,cv:c,tex,sw:0,v:0}; boardRoot.add(g); boards.push(g); paintBoard(g); };
   STYLES.forEach((s,i)=>add('style',s[0],.9,.36,(i-1.5)*.96,3.16)); CLASSES.forEach((s,i)=>add('class',s[0],1.0,.42,(i-1)*1.08,2.72)); for(let i=0;i<6;i++) add('mission',String(i),1.18,.46,(i%3-1)*1.27,2.20-Math.floor(i/3)*.53); add('mode','open',2.6,.44,0,1.12);
-  const b=new Batch(); for(const x of [-2.02,2.02]) b.box(.1,3.35,.1,x,1.67,-.08,0x4a3626); b.box(4.3,.11,.11,0,3.28,-.08,0x4a3626); boardRoot.add(b.mesh(LIT)); boardRoot.visible=!!old; placeBoards();
+  const b=new Batch(); for(const x of [-2.02,2.02]) b.box(.1,3.35,.1,x,1.67,-.08,0x4a3626); b.box(4.3,.11,.11,0,3.28,-.08,0x4a3626); boardRoot.add(b.mesh(LIT)); helpSign=buildHelp(); boardRoot.add(helpSign); boardRoot.visible=!!old; placeBoards();
 }
-function placeBoards(){ const t=Math.tan(camera.fov*Math.PI/360)*camera.aspect, d=mode==='flat'?Math.max(5.4,2.2/t):3.6; boardRoot.position.set(0,0,-d); }
+function placeBoards(){ if(helpSign) helpSign.visible=mode==='vr'; const t=Math.tan(camera.fov*Math.PI/360)*camera.aspect, d=mode==='flat'?Math.max(5.4,2.2/t):3.6; boardRoot.position.set(0,0,-d); }
 function showPreview(){
   if(preview) freeBody(preview); preview=null; if(state!=='select'||(mode==='flat'&&camera.aspect<1.35)) return;
   preview=buildBody({cls:CLS},true); preview.base.position.set(2.75,0,-3.7); aimPose(preview.pose,0); preview.gun.visible=true; if(preview.holstered) preview.holstered.visible=false;
 }
 function resetView(){ yaw=pitch=0; if(mode==='vr') recentre(); else rig.position.set(0,0,0); }
-function clearGame(){ setDread(0,.1); clearRides(); for(const o of props.splice(0)){ scene.remove(o); o.traverse(m=>m.geometry?.dispose()); } lampL.intensity=0; unarmed=false; dead=false; seatY=0; myHp=MAXHP; sub.until=0; subM.visible=false; if(EL.next>1e6) EL.next=12; clearTown(); if(car){ scene.remove(car); car.traverse(o=>o.geometry?.dispose()); car=null; } if(driver){ freeBody(driver); driver=null; } engine(0); clearStains(); after=null; if(preview){ freeBody(preview); preview=null; } mag=GUNS[CLS].mag||0; reloadAt=-9; heat=0; RL=null; climb=climbY=0; litter.splice(0).forEach(o=>{ scene.remove(o); const i=flying.findIndex(f=>f.o===o); if(i>=0) flying.splice(i,1); }); }
+function clearGame(){ running=false; resetBody(); setDread(0,.1); clearRides(); for(const o of props.splice(0)){ scene.remove(o); o.traverse(m=>m.geometry?.dispose()); } lampL.intensity=0; unarmed=false; dead=false; seatY=0; myHp=MAXHP; sub.until=0; subM.visible=false; if(EL.next>1e6) EL.next=12; clearTown(); if(car){ scene.remove(car); car.traverse(o=>o.geometry?.dispose()); car=null; } if(driver){ freeBody(driver); driver=null; } engine(0); clearStains(); after=null; if(preview){ freeBody(preview); preview=null; } mag=GUNS[CLS].mag||0; reloadAt=-9; heat=0; RL=null; climb=climbY=0; litter.splice(0).forEach(o=>{ scene.remove(o); const i=flying.findIndex(f=>f.o===o); if(i>=0) flying.splice(i,1); }); }
 function toSelect(){
   clearGame(); game='menu'; state='select'; chosen=null; tState=now; level=0; streak=0; wonGame=false; ring.visible=false; resetView();
   buildRival(RIVALS[0]); rival.base.visible=false; if(!boardRoot) buildBoards(); placeBoards(); boardRoot.visible=true; boards.forEach(b=>{ b.userData.sw=b.userData.v=0; paintBoard(b); }); panel.position.set(0,5.0,-6.2); setSector(CLSI[CLS]); mis=null; panel.rotation.set(0,0,0);
@@ -1091,7 +1091,7 @@ function toDrive(){
   clearGame(); setSector(2); game='drive'; state='driveReady'; tState=now; resetView(); driveBase.copy(rig.position); rival.base.visible=false; carZ=11; carV=0; car=buildCar();
   driver=buildBody({cls:'g',coat:0x3a1014},false); driver.base.rotation.y=Math.PI; Object.assign(driver.pose,{hy:.56,lrx:-1.5,llx:-1.5,kr:1.25,kl:1.25,arx:-1.05,alx:-1.05,aer:-.45,ael:-.45,arz:.05,alz:-.05}); setPose(driver,driver.pose);
   left=DRIVE_N[level]; for(let i=0;i<left;i++){ const s=Math.random()<.5?-1:1, b=buildBody(someone(i),false), p=slide(new THREE.Vector3(s*(Math.random()<.6?rnd(5.4,6.2):rnd(3.2,4)),0,-1-i*(32/(left-1))+rnd(-1.2,1.2)),.35); stand(b,p.x,p.z,-s*Math.PI/2+rnd(-.9,.9)); b.pace=Math.random()<.45?1:0; b.oz=p.z; if(b.pace) b.base.rotation.y=Math.random()<.5?0:Math.PI; town9.push(b); }
-  setCar(); rig.updateMatrixWorld(true); panel.position.set(0,3.35,carZ-6); panel.rotation.set(0,0,0); say('Drive-by',[`Round ${level+1} of 5. Drop all ${left}`,'Hold the trigger to spray. Bring your other','hand in and squeeze to steady the gun',goHow()],'#ffc04d'); engine(.01); updateButtons();
+  setCar(); rig.updateMatrixWorld(true); panel.position.set(0,3.35,carZ-6); panel.rotation.set(0,0,0); say('Drive-by',[`Round ${level+1} of 5. Drop all ${left}`,'Hold the trigger to spray. Bring your other','hand in and hold its trigger to steady the gun',goHow()],'#ffc04d'); engine(.01); updateButtons();
 }
 function loiter(b,dt){ const p=b.base.position; let sp=0; if(b.pace){ sp=.75; const oz=p.z; p.z+=Math.cos(b.base.rotation.y)*sp*dt; slide(p,.3); if(Math.abs(p.z-b.oz)>1.6||Math.abs(p.z-oz)<sp*dt*.3) b.base.rotation.y=p.z>b.oz?Math.PI:0; } gait(b,dt,sp); }
 function runDrive(hd){
@@ -1139,17 +1139,53 @@ function openShot(origin,dir,muzzle,ctrl){
   if(GUNS[CLS].pierce){ const w=townHits(hit.point,d).find(solidWall), seen=new Set([b]); ray.set(hit.point,d); for(const x of ray.intersectObjects(all.filter(o=>o!==b).flatMap(o=>o.hits),false)){ const o=x.object.userData.body; if(seen.size>3||seen.has(o)||(w&&x.distance>w.distance)) continue; seen.add(o); hurt(o,x.object,x.point.clone(),d,origin); } } // the revolver goes clean through
 }
 /* walking: moves the play space, so real steps still work too */
-const keys={}, pad={x:0,y:0}; let snapped=false;
+const keys={}, pad={x:0,y:0};
+/* ============ YOUR BODY: run, crouch, jump, look, use ============ */
+let running=false, ducked=false, dipY=0, vy=0, inAir=false, smoothTurn=false; try{ smoothTurn=localStorage.getItem('quickdraw-turn')==='smooth'; }catch{}
+const LIVE=['open','hit','hitTurn','drive','mission'], onFoot=()=>!ride&&!dead&&(['open','hit','hitTurn'].includes(state)||(state==='mission'&&!seatY));
+function resetBody(){ ducked=inAir=false; dipY=vy=0; }
+function groundAt(x,z,foot){ // the ground, or the top of whatever you are standing on
+  let y=floorY(x,z); const [a,b]=toMap(x,z), l=GRID[gk(a,b)]; if(l) for(const o of l){ if(o.f||!(o.t>y)||o.t>foot+.3) continue; const dx=a-o.x,dz=b-o.z; if(o.r?Math.hypot(dx,dz)<o.r+.12:Math.abs(dx*o.c-dz*o.s)<o.w+.12&&Math.abs(dx*o.s+dz*o.c)<o.d+.12) y=o.t; } return y; }
+const footY=()=>rig.position.y-dipY;
+function doRun(){ if(!onFoot()) return; running=!running; if(running) ducked=false; toast(running?'Run':'Walk',.7); sfx.leather(); }
+function doDuck(){ if(!onFoot()) return; ducked=!ducked; sfx.leather(); }
+function doJump(){ if(!onFoot()||inAir) return; ducked=false; const h=headPos(); if(footY()>groundAt(h.x,h.z,footY())+.12) return; vy=4.3; inAir=true; sfx.leather(); noise(.07,.35,'lowpass',500,200); }
+function body(dt){ // gravity, landing and crouching
+  const h=headPos(); let foot=footY(); const low=mode==='vr'&&viewer?-Math.max(0,Math.min(.6,viewer.p.y-.8)):-.6; dipY+=((ducked?low:0)-dipY)*Math.min(1,dt*13); const g=groundAt(h.x,h.z,foot);
+  if(vy>0||foot>g+.05){ inAir=true; vy-=11*dt; foot+=vy*dt; if(foot<=g&&vy<=0){ if(vy<-2){ sfx.thud(Math.min(1.1,-vy*.16)); buzz(.45,60); } foot=Math.max(foot,g-.3); vy=0; inAir=false; } } else { vy=0; inAir=false; foot+=(g-foot)*Math.min(1,dt*9); }
+  rig.position.y=foot+dipY; rig.updateMatrixWorld(true);
+}
+let snapped=false;
+function look(dt){ // right stick
+  if(mode!=='vr') return; const a=gunHand()?.userData.src?.gamepad?.axes, t=a?(a.length>=4?a[2]:a[0]||0):0; let r=0;
+  if(smoothTurn){ if(Math.abs(t)>.15) r=-Math.sign(t)*(Math.abs(t)-.15)/.85*2.3*dt; } else if(Math.abs(t)>.7){ if(!snapped){ snapped=true; r=-Math.sign(t)*Math.PI/6; } } else if(Math.abs(t)<.35) snapped=false;
+  if(!r) return; const h=headPos(), x=rig.position.x, z=rig.position.z; rig.position.sub(h).applyAxisAngle(UPV,r).add(h); rig.rotation.y+=r; if(game==='drive'){ driveBase.x+=rig.position.x-x; driveBase.z+=rig.position.z-z; } rig.updateMatrixWorld(true);
+}
+function doUse(c){ // whatever is in reach
+  if(state==='open'){ useRide(); return; }
+  if(state==='mission'&&unarmed&&mis.def.tape){ const p=mis.def.tape(); if(mode==='flat'||ctrls.some(k=>usable(k)&&k.getWorldPosition(new THREE.Vector3()).distanceTo(p)<.45)) mis.def.take(mis); else toast('Reach under the table',1.2); }
+}
+function pressed(c,i){ const v=usable(c)&&!!c.userData.src.gamepad.buttons[i]?.pressed, k=c.userData.btn??={}, was=k[i]; k[i]=v; return v&&!was; }
+function buttons(){ // gun hand: A jump, B reload. Other hand: X use, Y menu, grip crouch, stick click run
+  const g=gunHand(); for(const c of ctrls){ const main=c===g, b1=pressed(c,1), b3=pressed(c,3), b4=pressed(c,4), b5=pressed(c,5), wait=!LIVE.includes(state);
+    if(b4&&wait){ if(state==='ready'&&active!==c.userData.src.handedness){ active=c.userData.src.handedness; equip(); } c.updateWorldMatrix(true,false); lockIn(); continue; }
+    if(main){ if(b4) doJump(); if(b5&&(LIVE.includes(state)||state==='draw')&&!unarmed) startReload(); if(b3){ smoothTurn=!smoothTurn; toast(smoothTurn?'Smooth turn':'Snap turn',1); try{ localStorage.setItem('quickdraw-turn',smoothTurn?'smooth':'snap'); }catch{} } }
+    else { if(b4) doUse(c); if(b1) doDuck(); if(b3) doRun(); if(b5&&state!=='select'){ toSelect(); return; } } }
+}
+let helpSign=null; function buildHelp(){ // the controls, on a board beside the menu
+  const c=document.createElement('canvas'); c.width=640; c.height=900; const g=c.getContext('2d'), t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; g.fillStyle='#1c1210'; g.fillRect(0,0,640,900); g.strokeStyle='#e8a020'; g.lineWidth=8; g.strokeRect(12,12,616,876); g.textAlign='center'; g.fillStyle='#ffc04d'; g.font='58px Rye, Georgia, serif'; g.fillText('Controls',320,88);
+  const L=active==='left', rows=[['Trigger','Shoot'],[L?'X':'A','Jump'],[L?'Y':'B','Reload'],['Stick','Look around'],['Stick click','Smooth or snap turn'],null,['Trigger','Two-hand aim'],['Grip','Crouch'],[L?'A':'X','Ride, use'],[L?'B':'Y','Menu'],['Stick','Move'],['Stick click','Run or walk']]; let y=150; const head=s=>{ g.textAlign='left'; g.fillStyle='#e8a020'; g.font='34px Rye, Georgia, serif'; g.fillText(s,44,y); y+=52; }; head(L?'Left hand':'Right hand'); for(const r of rows){ if(!r){ y+=22; head(L?'Right hand':'Left hand'); continue; } g.font='700 34px Bitter, Georgia, serif'; g.textAlign='left'; g.fillStyle='#fff1d6'; g.fillText(r[0],44,y); g.textAlign='right'; g.fillStyle='#d8c4a0'; g.fillText(r[1],596,y); y+=52; }
+  const m=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.11,.05),new THREE.MeshBasicMaterial({map:t,toneMapped:false,fog:false})); m.position.set(-2.95,1.75,.45); m.rotation.y=.55; return m;
+}
 function walk(dt){
   let x=0,y=0;
   if(mode==='vr'){
     const g=gunHand(), m=ctrls.find(c=>usable(c)&&c!==g), ax=c=>{ const a=c?.userData.src?.gamepad?.axes; return a?(a.length>=4?[a[2],a[3]]:[a[0]||0,a[1]||0]):[0,0]; };
-    [x,y]=ax(m); const t=ax(g)[0]; if(Math.abs(t)>.7){ if(!snapped){ snapped=true; const h=headPos(), a=-Math.sign(t)*Math.PI/6; rig.position.sub(h).applyAxisAngle(new THREE.Vector3(0,1,0),a).add(h); rig.rotation.y+=a; rig.updateMatrixWorld(true); } } else if(Math.abs(t)<.35) snapped=false;
+    [x,y]=ax(m);
   } else { x=pad.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0); y=pad.y+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0); }
   const l=Math.hypot(x,y), h=headPos();
-  if(l>.15){ const f=new THREE.Vector3(0,0,-1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())), a=Math.atan2(-f.x,-f.z), k=CFG.walkSpeed*dt/Math.max(1,l);
-    const p=h.clone(); p.x+=(x*Math.cos(a)+y*Math.sin(a))*k; p.z+=(-x*Math.sin(a)+y*Math.cos(a))*k; slide(p,.28); rig.position.x+=p.x-h.x; rig.position.z+=p.z-h.z; }
-  rig.position.y+=(floorY(h.x,h.z)-rig.position.y)*Math.min(1,dt*9);
+  if(l>.15){ const f=new THREE.Vector3(0,0,-1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())), a=Math.atan2(-f.x,-f.z), k=CFG.walkSpeed*(ducked?.55:running?2:1)*dt/Math.max(1,l);
+    const p=h.clone(); p.x+=(x*Math.cos(a)+y*Math.sin(a))*k; p.z+=(-x*Math.sin(a)+y*Math.cos(a))*k; const lift=footY()+(inAir?.3:.5); if(push(p,.28,lift)) push(p,.28,lift); rig.position.x+=p.x-h.x; rig.position.z+=p.z-h.z; }
 }
 const SR=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),SUN).normalize(), SU=new THREE.Vector3().crossVectors(SUN,SR);
 function followSun(x,z){ // the sharp shadow area travels with you, in whole-pixel steps so edges don't crawl
@@ -1188,7 +1224,7 @@ function gunAI(b,dt,h){
 function npcShoot(b,T){
   const m=(b.gun.parent===b.eL||b.gun.parent===b.eR?b.gun:b.neck).getWorldPosition(new THREE.Vector3()), me=b.tgt==='me', h=headPos(), aim=me?h.clone().add(TV.set(0,-.3,0)):chestOf(b.tgt), d=aim.clone().sub(m), l=d.length(); d.divideScalar(l); m.addScaledVector(d,.3*(GUNS[b.cls].muzzle/.3)); b.kick=1;
   const near=clamp01(1.25-m.distanceTo(h)/46); muzzleBlast(m,d,GUNS[b.cls].blast*1.2,.35); if(near>.05) sfx.shot(near*(b.cls==='o'?.8:.55),l>14,b.cls);
-  let c=NPCGUN[b.cls].hit*b.aimErr*clamp01(1.5-l/24)*(b.w?.6:1); if(me){ if(ride) c*=.55; else if(moved>1) c*=.6; if(now-hurtAt<.25) c=0; }
+  let c=NPCGUN[b.cls].hit*b.aimErr*clamp01(1.5-l/24)*(b.w?.6:1); if(me){ if(ride) c*=.55; else { c*=moved>3.6?.42:moved>1?.6:1; if(ducked) c*=.75; } if(now-hurtAt<.25) c=0; }
   const hit=Math.random()<c, end=aim.clone(); if(!hit) end.add(TV.set(rnd(-.6,.6),rnd(-.1,.5),rnd(-.6,.6))); const dir=end.sub(m).normalize(), wl=townHits(m,dir).find(solidWall);
   if(b.cls==='g'&&b.left2%3) trace(m,m.clone().addScaledVector(dir,wl?wl.distance:40)); else smokeTrail(m,m.clone().addScaledVector(dir,hit&&me?l:wl?Math.min(wl.distance,45):40)); 
   if(hit){ if(me) hurtMe(m); else npcHit(b.tgt,b,dir); } else { if(me&&near>.3&&Math.random()<.6) sfx.whiz(); if(wl&&wl.distance<40){ const N=wl.face.normal; stain(wl.point.clone().addScaledVector(N,.008),.07,0x0c0806,new THREE.Quaternion().setFromUnitVectors(FWD,N)); if(near>.2) splinter(wl.point,N,.5); } }
@@ -1204,7 +1240,7 @@ const POOL=15; let nextSpawn=0;
 function toOpen(){
   clearGame(); game='open'; state='open'; setSector(CLSI[CLS]); myHp=MAXHP; dead=false; for(let i=0;i<POOL;i++){ const cls=['o','m','g'][i%3], b=buildBody(someone(0,cls),true); b.base.visible=false; b.live=false; b.deadAt=-99; b.team=cls; town9.push(b); }
   spawnRides(); warp(0,0,0); for(let i=0;i<10;i++) spawnOne(true); hintUntil=now+9; placePanel(); const V=mode==='vr';
-  say('Open map',V?['Left stick to walk, B for the menu','X to get in a car or on a horse','Your crew helps you. The other two shoot']:matchMedia('(pointer:coarse)').matches?['Use the pad to walk, drag to look, tap to shoot','Walk up to a car or horse to ride']:['W A S D to walk, drag to look, click to shoot','E to get in a car or on a horse, R to reload']); updateButtons();
+  say('Open map',V?['X to get in a car or on a horse','Click the left stick to run, left grip to crouch','Your crew helps you. The other two shoot']:matchMedia('(pointer:coarse)').matches?['Use the pad to walk, drag to look, tap to shoot','Walk up to a car or horse to ride']:['W A S D to walk, drag to look, click to shoot','Space jump, C crouch, Shift run, E ride, R reload']); updateButtons();
 }
 function respawnOpen(){ dead=false; myHp=MAXHP; warp(0,2,0); town9.forEach(b=>{ if(b.live&&b.team!==CLS&&b.base.position.length()<30){ b.live=false; b.base.visible=false; } }); }
 function spawnOne(first){
@@ -1244,6 +1280,7 @@ function runRide(hd){
 
 /* ============ MISSIONS ============ */
 function warp(x,z,ang){ // stand here, facing this way (0 = down the street, positive = left)
+  resetBody();
   if(mode==='vr'&&viewer){ const f=new THREE.Vector3(0,0,-1).applyQuaternion(viewer.q), y=Math.atan2(-f.x,-f.z), r=ang-y, p=viewer.p.clone().applyAxisAngle(UPV,r); rig.rotation.y=r; rig.position.set(x-p.x,floorY(x,z)+seatY,z-p.z); flashTint(0x0a0606,.9); } else { rig.position.set(x,floorY(x,z)+seatY,z); yaw=ang; pitch=0; } rig.updateMatrixWorld(true); }
 const say2=(who,text,t=3.4)=>{ sub.until=now+t; drawSub(who,text); };
 const sc=document.createElement('canvas'); sc.width=1024; sc.height=200; const st2=new THREE.CanvasTexture(sc); st2.colorSpace=THREE.SRGBColorSpace; const subM=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.293),new THREE.MeshBasicMaterial({map:st2,transparent:true,depthTest:false,fog:false,toneMapped:false})); subM.position.set(0,-.55,-1.7); subM.renderOrder=121; subM.visible=false; camera.add(subM); const sub={until:0};
@@ -1274,12 +1311,12 @@ const TFO={id:'m2',name:'Table for One',blurb:'Dinner with the boss. He is the l
   setup(m,cp){ lampL.position.set(-11.6,2.8,1); lampL.intensity=12; EL.on=false; EL.next=1e9; elTrain.visible=false; const c=buildCar(0x101216); c.position.set(-1.8,0,1); c.rotation.y=0; props.push(c); if(cp){ warp(-10.4,1,-Math.PI/2); return; } unarmed=true; seatY=sitAt(-.38); warp(-10.35,1,Math.PI/2);
     chairAt(m,-12.75,1); m.boss=gunman({cls:'m',team:'x',x:-12.75,z:1,ry:Math.PI/2,look:{coat:0xe0d8c8,hat:0xd0c8b8,scarf:0x101014},hold:1e9,sit:1}); m.boss.gun.visible=false; m.g=[gunman({cls:'m',team:'x',x:-15,z:-1.9,ry:1.1,hold:1e9,look:{coat:0x1b1d26}}),gunman({cls:'m',team:'x',x:-8,z:4.2,ry:-2.3,hold:1e9,look:{coat:0x2a3a4c}})]; m.g.forEach(b=>b.gun.visible=false); },
   begin(m){ if(m.cp){ this.rush(m); return; } setDread(.35,3); m.lines=[[.8,'The Don','You came alone. I respect that.'],[4.4,'The Don','Eat. The veal is very good tonight.'],[8.2,'The Don','You know, that train drives me crazy.'],[13,'The Don','You are not eating.']]; EL.next=11; },
-  tape(){ return new THREE.Vector3(-11.05,rig.position.y+.38+.70,1.02); },
+  tape(){ return new THREE.Vector3(-11.05,rig.position.y-seatY+.70,1.02); },
   take(m){ if(!unarmed) return; unarmed=false; m.armed=now; noise(.28,.9,'highpass',1400,4200); clip('mout2',.8); buzz(1,90); toast('Got it. Wait for the train',2.2); updateButtons(); },
   update(m,dt){ const t=now-m.t0; if(m.stage===0){ while(m.lines[0]&&t>m.lines[0][0]){ const l=m.lines.shift(); if(m.boss.live) say2('The Don',l[2],3); } const loud=EL.loud>.42, g=mode==='vr'&&gunHand();
       if(unarmed&&g){ const d=g.getWorldPosition(new THREE.Vector3()).distanceTo(this.tape()); if(d<.34&&now>(m.bz||0)){ m.bz=now+.06+d*1.1; pulse(g,1-d*2.2,28); } if(d<.24&&((g.userData.src.gamepad.buttons[0]?.value||0)>.4||(g.userData.src.gamepad.buttons[1]?.value||0)>.4)){ g.userData.pulled=true; this.take(m); } }
       if(loud&&!m.told){ m.told=true; toast('Now',1.1); buzz(.6,200); } if(!loud&&EL.loud<.1&&m.told&&m.boss.live&&!m.go){ m.told=false; }
-      if(!unarmed&&g&&!loud&&!m.go&&now-m.armed>1&&g.getWorldPosition(new THREE.Vector3()).y>rig.position.y+.38+.88) this.alarm(m,'He has a gun!');
+      if(!unarmed&&g&&!loud&&!m.go&&now-m.armed>1&&g.getWorldPosition(new THREE.Vector3()).y>rig.position.y-seatY+.88) this.alarm(m,'He has a gun!');
       if(m.shot&&!m.go){ m.go=true; m.quiet=EL.loud>.3; const w=m.quiet?1.7:.45; [m.boss,...m.g].forEach((b,i)=>{ if(b.live){ b.hold=now+w+i*.35; b.next=now+w+.7+i*.35; setTimeout(()=>{ if(b.live) b.gun.visible=true; },(w+i*.35)*1000); } }); if(!m.quiet) say2('Guard','Gun! He has a gun!',1.6); }
       if(m.go&&!alive()){ m.stage=1; seatY=0; checkpoint(1); m.wait=now+2.4; say2('',m.quiet?'Nobody heard a thing. The kitchen will.':'The whole block heard that. Move.',2.2); } }
     else if(m.stage===1&&now>m.wait) this.rush(m); else if(m.stage===2){ const h=headPos(); if(!alive()&&!m.clear){ m.clear=true; say2('','Get to the car.',2.4); } if(m.clear&&Math.hypot(h.x+1.8,h.z-1)<2.6) endMission(true,'Check, please',[m.quiet===false?'Loud, but he is dead':'They found him when the train had gone']); } },
@@ -1457,8 +1494,8 @@ function setMode(m){
 $('flat').onclick=()=>{ audioOn(); setMode('flat'); };
 $('back').onclick=()=>state==='select'?setMode('menu'):toSelect();
 $('lock').onclick=()=>state==='open'?useRide():lockIn();
-addEventListener('keydown',e=>{ if(e.code==='Space'&&mode==='flat'&&!e.repeat){ e.preventDefault(); $('lock').blur(); lockIn(); } });
-addEventListener('keydown',e=>{ keys[e.code]=true; if(mode!=='flat') return; if(e.code==='KeyR'&&['draw','open','hit','hitTurn','drive','mission'].includes(state)) startReload(); if(e.code==='KeyE') useRide(); }); addEventListener('keyup',e=>{ keys[e.code]=false; }); addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
+addEventListener('keydown',e=>{ if(e.code==='Space'&&mode==='flat'&&!e.repeat){ e.preventDefault(); $('lock').blur(); if(onFoot()) doJump(); else lockIn(); } });
+addEventListener('keydown',e=>{ keys[e.code]=true; if(mode!=='flat') return; if(e.code==='KeyR'&&['draw','open','hit','hitTurn','drive','mission'].includes(state)) startReload(); if(e.repeat) return; if(e.code==='KeyE') doUse(); if(e.code==='KeyC') doDuck(); if(e.code==='ShiftLeft') doRun(); if(e.code==='KeyM'&&state!=='select') toSelect(); }); addEventListener('keyup',e=>{ keys[e.code]=false; }); addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
 function tapShoot(x,y){
   ray.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera); const o=ray.ray.origin.clone(), d=ray.ray.direction.clone();
   flatGun.userData.aim=d.clone().applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()).invert()); flatPose(true); playerShoot(o,d,flatGun.localToWorld(new THREE.Vector3(0,0,-GUNS[CLS].muzzle)));
@@ -1504,12 +1541,7 @@ renderer.setAnimationLoop((ms,frame)=>{
   if(mode==='vr'&&frame){
     const pose=frame.getViewerPose(renderer.xr.getReferenceSpace());
     if(pose){ const {position:p,orientation:o}=pose.transform; viewer={p:new THREE.Vector3(p.x,p.y,p.z),q:new THREE.Quaternion(o.x,o.y,o.z,o.w)}; if(needCentre){ needCentre=false; recentre(); } }
-    for(const c of ctrls){
-      const btn=usable(c)&&c.userData.src.gamepad.buttons[4]?.pressed, menu=usable(c)&&c.userData.src.gamepad.buttons[5]?.pressed;
-      if(menu&&!c.userData.wasMenu&&!['count','wait','draw','select'].includes(state)) toSelect(); c.userData.wasMenu=menu;
-      if(btn&&!c.userData.was&&state==='open'&&c!==gunHand()) useRide(); else if(btn&&!c.userData.was){ if(state==='ready'&&active!==c.userData.src.handedness){ active=c.userData.src.handedness; equip(); } c.updateWorldMatrix(true,false); lockIn(); }
-      c.userData.was=btn;
-    }
+    buttons();
     const g=gunHand(); for(const c of ctrls){ c.userData.gun.visible=c===g&&!unarmed; if(c===g){ weighGun(c,hd); poseGun(c.userData.gun); c.updateWorldMatrix(true,false); } }
     if(g){ const o=g.getWorldPosition(new THREE.Vector3()), d=aimDir(g), v=g.userData.src.gamepad.buttons[0]?.value||0; aimLog.push({t:now,o,d}); if(aimLog.length>14) aimLog.shift();
       if(v>.4&&!g.userData.pulled){ g.userData.pulled=true; shootFrom(g,o,d); } else if(v<.25) g.userData.pulled=false; // fires on a short pull
@@ -1528,7 +1560,7 @@ renderer.setAnimationLoop((ms,frame)=>{
   runGrip(hd); heat=Math.max(0,heat-hd*2.4); climb*=Math.exp(-hd*GUNS[CLS].settle*(two?1.7:1)); climbY*=Math.exp(-hd*GUNS[CLS].settle); runReload(); runShells(dt);
   if(held&&mode==='flat'&&now-lastShot>=GUNS[CLS].refire) tapShoot(held.x,held.y);
   if(toastT>0){ toastT-=hd; toastM.material.opacity=Math.min(1,Math.max(0,toastT*2.5)); toastM.visible=toastT>0; }
-  runTrain(hd); if(['open','hit','drive','mission'].includes(game)){ if(ride) runRide(hd); else if((['open','hit','hitTurn'].includes(state)||(state==='over'&&game==='hit')||(state==='mission'&&!seatY))&&!dead) walk(hd); if(game==='drive') runDrive(hd); runTown(dt,hd); if(game==='mission') runMission(dt); if(game==='mission'||game==='open') fightTick(dt,hd); const h=headPos(), f=new THREE.Vector3(0,0,-1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize(); followSun(h.x+f.x*7,h.z+f.z*7); } else followSun(0,-9);
+  runTrain(hd); if(['open','hit','drive','mission'].includes(game)){ if(ride) runRide(hd); else if((['open','hit','hitTurn'].includes(state)||(state==='over'&&game==='hit')||(state==='mission'&&!seatY))&&!dead) walk(hd); if(!ride&&!seatY&&game!=='drive') body(hd); if(!dead&&state!=='over') look(hd); if(game==='drive') runDrive(hd); runTown(dt,hd); if(game==='mission') runMission(dt); if(game==='mission'||game==='open') fightTick(dt,hd); const h=headPos(), f=new THREE.Vector3(0,0,-1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize(); followSun(h.x+f.x*7,h.z+f.z*7); } else followSun(0,-9);
 
   if(state==='count'){
     const left=CFG.countFrom-Math.floor(now-tState);
